@@ -1,18 +1,12 @@
-# /style — Claude Code Style Skill
+# /style
 
-A global Claude Code skill for managing response style across four composable layers: base tone, verbosity, voice overlay, and modifiers.
+A Claude Code skill for controlling how Claude writes — not just what it says.
 
 ```
-Final Style = Base Tone + Verbosity + Voice + Modifiers
+/style set t v=brief voice=torres +persist
 ```
 
-Works in any Claude Code session, in any project.
-
----
-
-## Requirements
-
-- [Claude Code](https://claude.ai/code) CLI
+Four composable layers. Works in any project, any session.
 
 ---
 
@@ -22,98 +16,130 @@ Works in any Claude Code session, in any project.
 git clone https://github.com/leeorlandi/claude-style-skill ~/.claude/skills/style
 ```
 
-Or with the install script:
+Or one-liner:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/leeorlandi/claude-style-skill/main/install.sh | bash
 ```
 
+Requires [Claude Code](https://claude.ai/code).
+
 ---
 
-## Usage
+## The model
 
 ```
-/style show
-/style set <params>
-/style reset
-/style voice list
-/style voice show <name>
-/style voice add [name]
-/style voice remove <name>
+Final Style = Base Tone + Verbosity + Voice + Modifiers
 ```
+
+Each layer is independent. Stack them in any combination.
 
 ---
 
 ## Base tones
 
-| Shorthand | Name | Description |
+Pick one. Controls register, structure, and formality.
+
+| Shorthand | Name | What it does |
 |---|---|---|
-| `d` | default | Balanced, moderate structure, no strong personality |
+| `d` | default | Balanced, no strong personality |
 | `di` | direct | Short sentences, no hedging, facts only |
-| `w` | warm | Conversational, relational, acknowledges the person |
+| `w` | warm | Conversational, acknowledges the person |
 | `f` | formal | Professional register, no contractions |
 | `t` | techwriter | Neutral narrator, declarative, lead with the point |
-| `n` | nerdy | Enthusiastic about depth, precise, likes the internals |
-| `cy` | cynical | Skeptical framing, dry humor, blunt about tradeoffs |
+| `n` | nerdy | Enthusiastic, precise, likes the internals |
+| `cy` | cynical | Skeptical framing, dry, blunt about tradeoffs |
 
 ## Verbosity
 
 | Value | Meaning |
 |---|---|
 | `v=brief` | Key points only |
-| `v=normal` | Default coverage |
+| `v=normal` | Default (omit to use this) |
 | `v=full` | Full detail, nuance, caveats |
 
-## Modifiers (stackable)
+## Voice overlay
 
-`+warm` `-warm` `+bullets` `+prose` `+emoji` `-emoji` `+flat` `+persist`
+Voices control rhythm and word choice — layered on top of tone, not replacing it.
+
+```bash
+/style set voice=torres           # apply a voice
+/style set t v=brief voice=torres # tone + verbosity + voice together
+/style voice list                  # see installed voices
+/style voice show torres           # inspect a voice profile
+/style voice add                   # build a new voice from writing samples
+/style voice remove torres         # delete a voice
+```
+
+One voice is bundled: **`torres`** — modeled on Teresa Torres. Practitioner-teacher register, punchy sentences, honest about tradeoffs.
+
+> **Custom voices:** `/style voice add` walks you through an interactive workflow. Give it URLs or paste writing samples — it synthesizes a voice profile from the actual observed patterns. Good source material: long-form essays, blog posts, interviews. 600+ words per piece, 3–5 pieces minimum.
+
+## Modifiers
+
+Stack as many as you want. Order doesn't matter.
+
+| Modifier | Effect |
+|---|---|
+| `+warm` / `-warm` | More or less relational warmth |
+| `+bullets` | Prefer bullets and headers |
+| `+prose` | Prefer prose paragraphs |
+| `+emoji` / `-emoji` | Allow or suppress emoji |
+| `+flat` | Flat declarative — no exclamation points |
+| `+persist` | Hold this style for the rest of the session |
+
+---
+
+## Commands
+
+```bash
+/style show                    # print the active style
+/style set <params>            # apply a style
+/style reset                   # back to defaults
+/style voice list              # list installed voices
+/style voice show <name>       # inspect a voice profile
+/style voice add [name]        # create a voice from writing samples
+/style voice remove <name>     # delete a voice
+```
 
 ---
 
 ## Examples
 
+```bash
+/style set di                          # direct, normal verbosity
+/style set t v=brief                   # techwriter, brief
+/style set t v=brief +persist          # same, held for the session
+/style set t v=brief voice=torres      # techwriter + torres voice
+/style set w v=full +emoji             # warm, full detail, emoji on
+/style set cy +flat -emoji             # cynical, flat, no emoji
+/style reset                           # back to defaults
 ```
-/style set t v=brief
-/style set t v=brief voice=torres +persist
-/style set cy +flat -emoji
-/style set w v=full +emoji
-/style show
-/style reset
-```
-
----
-
-## Voice overlay
-
-Voices control rhythm, word choice, and personality — layered on top of base tone, not replacing it.
-
-One voice is bundled: `torres` (Teresa Torres — practitioner-teacher, honest about tradeoffs, punchy sentences).
-
-```
-/style set voice=torres
-/style voice show torres
-/style voice list
-```
-
-### Adding a custom voice
-
-```
-/style voice add
-```
-
-Starts an interactive workflow: provide URLs or pasted writing samples, and the skill synthesizes a voice profile from observed patterns. See [`voices/README.md`](voices/README.md) for details.
 
 ---
 
 ## How layering works
 
-- **Base tone** wins on macro structure — register, formality, organization
-- **Voice** wins on micro style — word choice, sentence rhythm, personality
-- **Modifiers** make targeted adjustments on top
+Base tone wins at the structural level. Voice wins at the sentence level. They don't fight — they compose.
 
-## `+persist`
+`base=techwriter voice=torres` → structured, declarative, lead-with-the-point responses, but with Torres's punchy rhythm and honest tradeoff language instead of flat generic narration.
 
-Holds the active style for the rest of the current session. Session-only — does not persist across conversations.
+`+persist` is session-only — it holds the style through the current conversation but doesn't survive a new session.
+
+---
+
+## File structure
+
+```
+style/
+├── SKILL.md            ← skill entrypoint (Claude Code reads this)
+├── _style_defs.md      ← tones, verbosity, modifiers, parsing rules
+├── install.sh          ← install script
+└── voices/
+    ├── _index.md       ← voice registry
+    ├── torres.md       ← bundled voice profile
+    └── README.md       ← voice system guide
+```
 
 ---
 
@@ -125,15 +151,6 @@ rm -rf ~/.claude/skills/style
 
 ---
 
-## File structure
+## License
 
-```
-style/
-├── SKILL.md            # Skill entrypoint
-├── _style_defs.md      # Tones, verbosity, modifiers, parsing rules, defaults
-├── install.sh          # Install script
-└── voices/
-    ├── _index.md       # Voice registry
-    ├── torres.md       # Bundled Teresa Torres voice profile
-    └── README.md       # Voice system user guide
-```
+MIT
